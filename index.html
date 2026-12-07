@@ -41,6 +41,8 @@ canvas {
   justify-content: space-between;
   align-items: flex-start;
   pointer-events: none;
+  gap: 8px;
+  z-index: 10;
 }
 
 .badge {
@@ -60,33 +62,44 @@ canvas {
 }
 
 .controls {
-  position: absolute;
-  bottom: 25px;
+  position: fixed;
+  bottom: calc(75px + env(safe-area-inset-bottom, 0px));
   left: 0;
   width: 100%;
   display: flex;
   justify-content: space-between;
   padding: 0 22px;
   pointer-events: none;
+  z-index: 99999;
+  box-sizing: border-box;
 }
 
 .control {
-  width: 76px;
-  height: 65px;
-  border: 3px solid #783d58;
-  border-radius: 22px;
-  background: rgba(255,255,255,.85);
-  color: #783d58;
-  font-size: 30px;
-  font-weight: bold;
-  box-shadow: 0 5px 0 #e6a3c0;
   pointer-events: auto;
-  touch-action: none;
+  position: relative;
+  z-index: 100000;
+  width: 65px;
+  height: 65px;
+  min-width: 65px;
+  min-height: 65px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: #ffffff;
+  color: #333333;
+  font-size: 32px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.25);
+  opacity: 1;
+  visibility: visible;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .control:active {
-  transform: translateY(4px);
-  box-shadow: 0 1px 0 #e6a3c0;
+  transform: translateY(3px);
 }
 
 .overlay {
@@ -97,6 +110,7 @@ canvas {
   align-items: center;
   padding: 18px;
   background: rgba(255,220,235,.65);
+  z-index: 20;
 }
 
 .panel {
@@ -168,6 +182,7 @@ canvas {
   <div>
     <div class="badge">🏆 <span id="score">0</span></div>
     <div class="badge" style="margin-top:9px" id="level">🌸 уровень 1</div>
+    <div class="badge" style="margin-top:9px">💗 <span id="collected">0</span></div>
   </div>
 
   <div class="badge" id="hearts">❤️❤️❤️</div>
@@ -200,7 +215,10 @@ canvas {
       не расстраивайся,<br>
       зато ты выиграла моё сердце ♡
     </p>
-    <p>твой результат: <b id="finalScore">0</b></p>
+    <p>
+      твой результат: <b id="finalScore">0</b><br>
+      собранные сердечки: 💗 <b id="finalHearts">0</b>
+    </p>
     <button class="game-button" id="restartButton">↻ попробовать ещё раз</button>
     <button class="game-button secondary" id="kissButton">💗 получить поцелуй</button>
   </div>
@@ -242,7 +260,8 @@ const worlds = [
     top: "#ffc9df",
     bottom: "#fff1f6",
     platform: "#fff0f5",
-    monster: "👾"
+    monster: "👾",
+    monsterSpeed: 1
   },
   {
     name: "сад мечты",
@@ -250,7 +269,8 @@ const worlds = [
     top: "#bcebd0",
     bottom: "#f5ffdf",
     platform: "#f5d6a5",
-    monster: "🐛"
+    monster: "🐛",
+    monsterSpeed: 1.04
   },
   {
     name: "ночная сказка",
@@ -258,7 +278,8 @@ const worlds = [
     top: "#7770ba",
     bottom: "#d8c8f4",
     platform: "#e5d7ff",
-    monster: "👻"
+    monster: "👻",
+    monsterSpeed: 1.08
   },
   {
     name: "сладкий мир",
@@ -266,7 +287,8 @@ const worlds = [
     top: "#ffb9cc",
     bottom: "#ffe7a9",
     platform: "#fff0c9",
-    monster: "🍡"
+    monster: "🍡",
+    monsterSpeed: 1.12
   },
   {
     name: "космос любви",
@@ -274,17 +296,63 @@ const worlds = [
     top: "#36345e",
     bottom: "#9878bc",
     platform: "#d9c2ff",
-    monster: "🛸"
+    monster: "🛸",
+    monsterSpeed: 1.16
+  },
+  {
+    name: "ледяное королевство",
+    icon: "❄️",
+    top: "#9bdcf5",
+    bottom: "#e6faff",
+    platform: "#d9f4ff",
+    monster: "☃️",
+    monsterSpeed: 1.2
+  },
+  {
+    name: "волшебный лес",
+    icon: "🌳",
+    top: "#79c99b",
+    bottom: "#e0ffd8",
+    platform: "#c5e8a5",
+    monster: "🐸",
+    monsterSpeed: 1.24
+  },
+  {
+    name: "королевство роз",
+    icon: "🌹",
+    top: "#e99bbd",
+    bottom: "#ffe0ee",
+    platform: "#ffd0e1",
+    monster: "🦇",
+    monsterSpeed: 1.28
+  },
+  {
+    name: "звёздная галактика",
+    icon: "⭐",
+    top: "#28234f",
+    bottom: "#7564a8",
+    platform: "#d5c6ff",
+    monster: "👽",
+    monsterSpeed: 1.32
+  },
+  {
+    name: "замок любви",
+    icon: "🏰",
+    top: "#f1a9c8",
+    bottom: "#ffe9f2",
+    platform: "#f8d3e2",
+    monster: "🐉",
+    monsterSpeed: 1.38
   }
 ];
 
 const kisses = [
   "отправляю тебе тысячу поцелуев. лови, моя любимая ♡",
-  "чмок в носик, чмок в щёчку и ещё один прямо в губки!",
+  "чмок в носик, чмок в щёчку!",
   "я очень тебя люблю. это был самый настоящий поцелуй!",
   "если бы я была рядом, ты бы получила гораздо больше одного поцелуя.",
   "ты моя любимая девочка. целую тебя крепко-крепко ♡",
-  "маленький виртуальный поцелуй от твоей девочки. но при встрече будет настоящий!"
+  "маленький виртуальный поцелуй. но при встрече будет настоящий!"
 ];
 
 let player;
@@ -297,68 +365,102 @@ let cameraY = 0;
 let initialY = 0;
 let maxHeight = 0;
 let score = 0;
+let collectedHearts = 0;
 let lives = 3;
 let worldIndex = 0;
 let running = false;
 let lastTime = 0;
 let invincible = 0;
+let shieldTimer = 0;
+let platformsGenerated = 0;
 
 let leftPressed = false;
 let rightPressed = false;
 
 const gravity = 1650;
 const jumpPower = -790;
+const LEVEL_SCORE = 500;
+const TOTAL_LEVELS = 10;
 
 function random(min, max) {
   return Math.random() * (max - min) + min;
 }
 
 function currentWorld() {
-  return worlds[worldIndex % worlds.length];
+  return worlds[Math.min(worldIndex, worlds.length - 1)];
+}
+
+function currentLevel() {
+  return Math.min(TOTAL_LEVELS, Math.floor(score / LEVEL_SCORE) + 1);
+}
+
+function levelDifficulty() {
+  return (currentLevel() - 1) / (TOTAL_LEVELS - 1);
 }
 
 function createPlatform(y, x = null) {
-  const difficulty = Math.min(score / 2500, 0.3);
+  const difficulty = levelDifficulty();
 
   let type = "normal";
-
   const chance = Math.random();
 
-  if (score > 500 && chance < 0.13) type = "moving";
-  else if (score > 900 && chance < 0.28) type = "fragile";
+  const movingChance = 0.13 + difficulty * 0.07;
+  const fragileChance = 0.28 + difficulty * 0.08;
+
+  if (score > 500 && chance < movingChance) {
+    type = "moving";
+  } else if (score > 900 && chance < fragileChance) {
+    type = "fragile";
+  }
 
   return {
-    x: x === null ? random(8, W - 90) : x,
+    x: x === null ? random(8, Math.max(9, W - 90)) : x,
     y,
     width: random(68, 88),
     height: 17,
     type,
-    originalX: x,
     direction: Math.random() < 0.5 ? 1 : -1,
-    speed: random(35, 75) + difficulty * 100,
+    speed: random(35, 75) + difficulty * 35,
     broken: false
   };
 }
 
 function createMonster(y) {
+  const world = currentWorld();
+  const difficulty = levelDifficulty();
+
   return {
-    x: random(25, W - 60),
+    x: random(25, Math.max(26, W - 60)),
     y,
     width: 35,
     height: 35,
     direction: Math.random() < 0.5 ? 1 : -1,
-    speed: random(45, 85) + score / 100,
-    phase: random(0, 6)
+    speed: (random(45, 85) + score / 100) *
+      world.monsterSpeed * (1 + difficulty * 0.08),
+    phase: random(0, 6),
+    worldIndex: worldIndex
+  };
+}
+
+function createPickup(type, x, y) {
+  return {
+    x,
+    y,
+    type,
+    taken: false
   };
 }
 
 function resetGame() {
   cameraY = 0;
   score = 0;
+  collectedHearts = 0;
   lives = 3;
   worldIndex = 0;
   maxHeight = 0;
   invincible = 0;
+  shieldTimer = 0;
+  platformsGenerated = 0;
 
   player = {
     x: W / 2 - 22,
@@ -396,11 +498,13 @@ function resetGame() {
 
 function updateHUD() {
   document.getElementById("score").textContent = score;
+  document.getElementById("collected").textContent = collectedHearts;
+
   document.getElementById("hearts").textContent =
     "❤️".repeat(lives) + "🖤".repeat(3 - lives);
 
   document.getElementById("level").textContent =
-    currentWorld().icon + " уровень " + (worldIndex + 1);
+    currentWorld().icon + " уровень " + currentLevel();
 }
 
 function drawBackground() {
@@ -413,7 +517,6 @@ function drawBackground() {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, W, H);
 
-  // облачка
   for (let i = 0; i < 9; i++) {
     const x = (i * 137 + 30) % W;
     const y = ((i * 173 - cameraY * 0.2) % (H + 100) + H + 100) % (H + 100);
@@ -426,7 +529,6 @@ function drawBackground() {
     ctx.fill();
   }
 
-  // звёздочки и декоративные элементы
   for (let i = 0; i < 25; i++) {
     const x = (i * 83 + 20) % W;
     const y = ((i * 113 - cameraY * 0.45) % (H + 50) + H + 50) % (H + 50);
@@ -443,12 +545,12 @@ function drawBackground() {
     ctx.fill();
   }
 
-  if (worldIndex === 1) {
+  if (worldIndex === 1 || worldIndex === 6 || worldIndex === 7) {
     ctx.font = "25px Arial";
     for (let i = 0; i < 7; i++) {
       const x = (i * 113 + 40) % W;
       const y = ((i * 167 - cameraY * 0.3) % (H + 50) + H + 50) % (H + 50);
-      ctx.fillText("🌷", x, y);
+      ctx.fillText(worldIndex === 7 ? "🌹" : "🌷", x, y);
     }
   }
 
@@ -458,6 +560,15 @@ function drawBackground() {
       const x = (i * 127 + 30) % W;
       const y = ((i * 157 - cameraY * 0.3) % (H + 50) + H + 50) % (H + 50);
       ctx.fillText("🍬", x, y);
+    }
+  }
+
+  if (worldIndex === 5) {
+    ctx.font = "25px Arial";
+    for (let i = 0; i < 7; i++) {
+      const x = (i * 113 + 40) % W;
+      const y = ((i * 167 - cameraY * 0.3) % (H + 50) + H + 50) % (H + 50);
+      ctx.fillText("❄️", x, y);
     }
   }
 }
@@ -496,7 +607,19 @@ function drawCat(x, y) {
   ctx.save();
   ctx.translate(x + 22, y + 24);
 
-  // хвост
+  if (shieldTimer > 0) {
+    ctx.strokeStyle = "rgba(80,190,255,.9)";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 34, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(100,210,255,.15)";
+    ctx.beginPath();
+    ctx.arc(0, 0, 34, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   ctx.strokeStyle = "#9c647b";
   ctx.lineWidth = 9;
   ctx.lineCap = "round";
@@ -505,7 +628,6 @@ function drawCat(x, y) {
   ctx.quadraticCurveTo(-40, -8, -24, -23);
   ctx.stroke();
 
-  // уши
   ctx.fillStyle = "#fff0e8";
 
   ctx.beginPath();
@@ -520,32 +642,27 @@ function drawCat(x, y) {
   ctx.lineTo(2, -24);
   ctx.fill();
 
-  // тело
   ctx.fillStyle = "#fff7ef";
   ctx.beginPath();
   ctx.ellipse(0, 4, 23, 23, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // пятнышко
   ctx.fillStyle = "#e9c5b8";
   ctx.beginPath();
   ctx.ellipse(10, -12, 10, 12, .5, 0, Math.PI * 2);
   ctx.fill();
 
-  // глаза
   ctx.fillStyle = "#583344";
   ctx.beginPath();
   ctx.arc(-9, -1, 2.8, 0, Math.PI * 2);
   ctx.arc(9, -1, 2.8, 0, Math.PI * 2);
   ctx.fill();
 
-  // нос
   ctx.fillStyle = "#e98da9";
   ctx.beginPath();
   ctx.arc(0, 6, 3, 0, Math.PI * 2);
   ctx.fill();
 
-  // улыбка
   ctx.strokeStyle = "#583344";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -555,7 +672,6 @@ function drawCat(x, y) {
   ctx.quadraticCurveTo(4, 14, 7, 10);
   ctx.stroke();
 
-  // щёчки
   ctx.fillStyle = "#ffb2c7";
   ctx.beginPath();
   ctx.arc(-15, 7, 5, 0, Math.PI * 2);
@@ -568,10 +684,11 @@ function drawCat(x, y) {
 function drawMonsters() {
   monsters.forEach(m => {
     const y = m.y - cameraY;
+    const monsterWorld = worlds[m.worldIndex] || currentWorld();
 
     ctx.font = "32px Arial";
     ctx.textAlign = "center";
-    ctx.fillText(currentWorld().monster, m.x + 17, y + 30);
+    ctx.fillText(monsterWorld.monster, m.x + 17, y + 30);
   });
 
   ctx.textAlign = "left";
@@ -579,10 +696,29 @@ function drawMonsters() {
 
 function drawPickups() {
   pickups.forEach(p => {
+    if (p.taken) return;
+
     const y = p.y - cameraY;
 
-    ctx.font = "25px Arial";
-    ctx.fillText("💗", p.x, y);
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.font = "27px Arial";
+
+    if (p.type === "heart") {
+      ctx.shadowColor = "#ff6fa7";
+      ctx.shadowBlur = 12;
+      ctx.fillText("💗", p.x, y);
+    } else if (p.type === "shield") {
+      ctx.shadowColor = "#55caff";
+      ctx.shadowBlur = 12;
+      ctx.fillText("🛡️", p.x, y);
+    } else if (p.type === "rocket") {
+      ctx.shadowColor = "#ffb34d";
+      ctx.shadowBlur = 12;
+      ctx.fillText("🚀", p.x, y);
+    }
+
+    ctx.restore();
   });
 }
 
@@ -618,24 +754,75 @@ function generateWorldObjects() {
   let top = Math.min(...platforms.map(p => p.y));
 
   while (top > cameraY - 180) {
-    top -= random(95, 125) - Math.min(score / 10000, 15);
+    top -= random(95, 125) - levelDifficulty() * 8;
 
     const p = createPlatform(top);
     platforms.push(p);
 
-    // Монстры появляются не на каждой платформе
-    if (score > 350 && Math.random() < 0.3) {
-      monsters.push(createMonster(top - random(35, 90)));
+    /*
+      Чередование платформ:
+      одна, две, одна, две.
+      Если платформ две, они находятся на одной высоте.
+    */
+
+    const addExtraPlatform = platformsGenerated % 2 === 1;
+
+    if (addExtraPlatform) {
+      const extra = createPlatform(top);
+
+      // Размещаем дополнительную платформу на противоположной стороне.
+      if (p.x < W / 2) {
+        const minX = W * 0.55;
+        const maxX = W - extra.width - 8;
+
+        extra.x = maxX >= minX
+          ? random(minX, maxX)
+          : Math.max(8, W - extra.width - 8);
+      } else {
+        const minX = 8;
+        const maxX = W * 0.45 - extra.width;
+
+        extra.x = maxX >= minX
+          ? random(minX, maxX)
+          : 8;
+      }
+
+      platforms.push(extra);
+    }
+
+    /*
+      Монстры появляются равномерно:
+      один монстр примерно на каждые три новых участка платформ.
+      Благодаря этому они не собираются в длинные группы.
+      Появление начинается уже на первом уровне.
+    */
+
+    if (platformsGenerated % 3 === 1) {
+      monsters.push(createMonster(top - random(35, 65)));
     }
 
     // Сердечки
     if (Math.random() < 0.22) {
-      pickups.push({
-        x: p.x + p.width / 2,
-        y: top - 35,
-        taken: false
-      });
+      pickups.push(
+        createPickup("heart", p.x + p.width / 2, top - 35)
+      );
     }
+
+    // Щит
+    if (Math.random() < 0.035) {
+      pickups.push(
+        createPickup("shield", p.x + p.width / 2, top - 40)
+      );
+    }
+
+    // Ракета
+    if (Math.random() < 0.035) {
+      pickups.push(
+        createPickup("rocket", p.x + p.width / 2, top - 40)
+      );
+    }
+
+    platformsGenerated++;
   }
 
   platforms = platforms.filter(
@@ -651,15 +838,52 @@ function generateWorldObjects() {
   );
 }
 
+function collectHeart(p) {
+  if (p.taken) return;
+
+  p.taken = true;
+  collectedHearts++;
+
+  score += 50;
+
+  addParticles(p.x, p.y - cameraY);
+
+  updateHUD();
+}
+
+function collectPickup(p) {
+  if (p.taken) return;
+
+  if (p.type === "heart") {
+    collectHeart(p);
+    return;
+  }
+
+  p.taken = true;
+
+  if (p.type === "shield") {
+    shieldTimer = 8;
+    invincible = Math.max(invincible, 8);
+    addParticles(p.x, p.y - cameraY);
+  }
+
+  if (p.type === "rocket") {
+    player.vy = -1150;
+    addParticles(p.x, p.y - cameraY);
+  }
+
+  updateHUD();
+}
+
 function loseLife() {
-  if (invincible > 0) return;
+  if (invincible > 0 || shieldTimer > 0) return;
 
   lives--;
   invincible = 1.5;
 
   player.vy = -480;
 
-  addParticles(player.x + 20, player.y);
+  addParticles(player.x + 20, player.y - cameraY);
 
   updateHUD();
 
@@ -672,6 +896,8 @@ function gameOver() {
   running = false;
 
   document.getElementById("finalScore").textContent = score;
+  document.getElementById("finalHearts").textContent = collectedHearts;
+
   document.getElementById("gameOver").classList.remove("hidden");
 }
 
@@ -680,16 +906,19 @@ function update(dt) {
 
   const oldY = player.y;
 
-  if (leftPressed) player.vx = -310;
-  else if (rightPressed) player.vx = 310;
-  else player.vx *= 0.88;
+  if (leftPressed) {
+    player.vx = -310;
+  } else if (rightPressed) {
+    player.vx = 310;
+  } else {
+    player.vx *= 0.88;
+  }
 
   player.x += player.vx * dt;
 
   player.vy += gravity * dt;
   player.y += player.vy * dt;
 
-  // Переход через края экрана
   if (player.x > W) player.x = -player.width;
   if (player.x + player.width < 0) player.x = W;
 
@@ -726,7 +955,7 @@ function update(dt) {
     });
   }
 
-  // Монстры двигаются
+  // Движение и столкновение с монстрами
   monsters.forEach(m => {
     m.x += m.direction * m.speed * dt;
 
@@ -735,28 +964,27 @@ function update(dt) {
     }
 
     const dx = player.x + 22 - (m.x + 17);
-    const dy = player.y + 24 - (m.y - cameraY + cameraY + 17);
+    const dy = player.y + 24 - (m.y + 17);
 
     if (Math.abs(dx) < 34 && Math.abs(dy) < 34) {
-      if (invincible <= 0) {
+      if (invincible <= 0 && shieldTimer <= 0) {
         loseLife();
       }
     }
   });
 
-  // Сбор сердечек
+  // Сбор сердечек, щита и ракеты
   pickups.forEach(p => {
-    const dx = player.x + 22 - p.x;
-    const dy = player.y + 22 - (p.y - cameraY);
+    if (p.taken) return;
 
-    if (Math.abs(dx) < 35 && Math.abs(dy) < 35 && !p.taken) {
-      p.taken = true;
+    const catCenterX = player.x + player.width / 2;
+    const catCenterY = player.y + player.height / 2;
 
-      if (lives < 3) lives++;
-      score += 50;
+    const dx = catCenterX - p.x;
+    const dy = catCenterY - (p.y - 12);
 
-      addParticles(p.x, p.y - cameraY);
-      updateHUD();
+    if (Math.abs(dx) < 35 && Math.abs(dy) < 35) {
+      collectPickup(p);
     }
   });
 
@@ -769,23 +997,32 @@ function update(dt) {
   maxHeight = Math.max(maxHeight, initialY - player.y);
   score = Math.max(score, Math.floor(maxHeight / 10));
 
-  // Смена миров
-  const newWorld = Math.floor(score / 500);
+  // Смена уровня
+  const newWorld = Math.min(
+    TOTAL_LEVELS - 1,
+    Math.floor(score / LEVEL_SCORE)
+  );
 
-  if (newWorld !== worldIndex) {
+  if (newWorld > worldIndex) {
     worldIndex = newWorld;
+
+    if (lives < 3) {
+      lives++;
+    }
+
     updateHUD();
   }
 
-  // Сложность растёт
   generateWorldObjects();
 
-  // Неуязвимость
   if (invincible > 0) {
-    invincible -= dt;
+    invincible = Math.max(0, invincible - dt);
   }
 
-  // Падение
+  if (shieldTimer > 0) {
+    shieldTimer = Math.max(0, shieldTimer - dt);
+  }
+
   if (player.y - cameraY > H + 100) {
     gameOver();
   }
@@ -802,7 +1039,6 @@ function draw() {
   drawMonsters();
 
   if (player) {
-    // Мигание при получении урона
     if (invincible <= 0 || Math.floor(invincible * 10) % 2 === 0) {
       drawCat(player.x, player.y - cameraY);
     }
@@ -853,13 +1089,19 @@ function bindButton(id, direction) {
   button.addEventListener("pointerdown", e => {
     e.preventDefault();
 
-    if (direction === "left") leftPressed = true;
-    else rightPressed = true;
+    if (direction === "left") {
+      leftPressed = true;
+    } else {
+      rightPressed = true;
+    }
   });
 
   const release = () => {
-    if (direction === "left") leftPressed = false;
-    else rightPressed = false;
+    if (direction === "left") {
+      leftPressed = false;
+    } else {
+      rightPressed = false;
+    }
   };
 
   button.addEventListener("pointerup", release);
@@ -871,13 +1113,23 @@ bindButton("left", "left");
 bindButton("right", "right");
 
 window.addEventListener("keydown", e => {
-  if (e.key === "ArrowLeft" || e.key === "a") leftPressed = true;
-  if (e.key === "ArrowRight" || e.key === "d") rightPressed = true;
+  if (e.key === "ArrowLeft" || e.key === "a") {
+    leftPressed = true;
+  }
+
+  if (e.key === "ArrowRight" || e.key === "d") {
+    rightPressed = true;
+  }
 });
 
 window.addEventListener("keyup", e => {
-  if (e.key === "ArrowLeft" || e.key === "a") leftPressed = false;
-  if (e.key === "ArrowRight" || e.key === "d") rightPressed = false;
+  if (e.key === "ArrowLeft" || e.key === "a") {
+    leftPressed = false;
+  }
+
+  if (e.key === "ArrowRight" || e.key === "d") {
+    rightPressed = false;
+  }
 });
 
 resetGame();
